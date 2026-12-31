@@ -1,5 +1,14 @@
 package ai.assistent.phone
 
+/** Center-crops the portrait by 5% zoom to hide the thin black bands at its edges. */
+private fun zoomPupiiPortrait(source: android.graphics.Bitmap): android.graphics.Bitmap {
+    val cropWidth = (source.width / 1.05f).toInt().coerceIn(1, source.width)
+    val cropHeight = (source.height / 1.05f).toInt().coerceIn(1, source.height)
+    val left = (source.width - cropWidth) / 2
+    val top = (source.height - cropHeight) / 2
+    return android.graphics.Bitmap.createBitmap(source, left, top, cropWidth, cropHeight)
+}
+
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -67,8 +76,8 @@ class FloatingAssistantService : Service() {
     private fun showBubble() {
         if (bubble != null) return
         val image = ImageView(this).apply {
-            val bitmap = assets.open("anima/file_00000000d43481fa82e97f8c15562e5f.png").use { BitmapFactory.decodeStream(it) }
-            setImageBitmap(bitmap)
+            val source = assets.open("anima/file_00000000d43481fa82e97f8c15562e5f.png").use { BitmapFactory.decodeStream(it) }
+            setImageBitmap(zoomPupiiPortrait(source))
             scaleType = ImageView.ScaleType.CENTER_CROP
             background = android.graphics.drawable.GradientDrawable().apply {
                 shape = android.graphics.drawable.GradientDrawable.OVAL
