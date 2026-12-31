@@ -2,6 +2,10 @@
 
 A phone-first Android personal assistant with a Wear OS companion.
 
+## Pupii-Sol-s
+
+![Pupii-Sol-s](assets/anima/file_00000000d43481fa82e97f8c15562e5f.png)
+
 ## Modules
 
 - `phone` — Android phone application, speech input/output, local assistant runtime and private memory.
@@ -49,6 +53,10 @@ gradle --no-daemon test assembleDebug
 
 The phone and watch APKs are generated under their respective `build/outputs/apk/debug/` directories.
 
-## Tests\n\nThe shared assistant-core message and reply models have JVM unit tests. GitHub Actions runs the test task before assembling the phone and watch debug APKs.\n\n## Architecture direction
+## Tests
+
+The shared assistant-core message and reply models have JVM unit tests. GitHub Actions runs the test task before assembling the phone and watch debug APKs.
+
+## Architecture direction
 
 The phone is the primary assistant host. The watch is a lightweight remote interface. The next major milestone is integrating a suitably small local language model on the phone, then adding safe, permission-gated Android actions and a user-controlled activation flow.
