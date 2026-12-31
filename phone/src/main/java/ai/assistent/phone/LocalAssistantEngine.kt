@@ -2,6 +2,9 @@ package ai.assistent.phone
 
 import android.content.Context
 import ai.assistent.core.MemoryFact
+import ai.assistent.core.AssistantMessage
+import ai.assistent.core.ConversationPromptBuilder
+import ai.assistent.core.MessageRole
 import ai.assistent.core.MemoryKnowledge
 import ai.assistent.core.LocalToolDefinition
 import ai.assistent.core.LocalToolRegistry
@@ -132,6 +135,29 @@ class LocalAssistantEngine(context: Context) {
             rememberTurn(input, response)
         }
         return response
+    }
+
+
+    /**
+     * Prepares the phone's real saved conversation and explicit memories for
+     * an on-device model backend. The deterministic reply path remains the
+     * fallback until a compatible model runtime is installed and selected.
+     */
+    fun prepareModelPrompt(rawInput: String, maxChars: Int = 6_000): String {
+        val history = recentHistory().flatMapIndexed { index, item ->
+            val timestamp = item.optLong("time", index.toLong())
+            listOf(
+                AssistantMessage("history-$index-user", MessageRole.USER, item.optString("user"), timestamp),
+                AssistantMessage("history-$index-assistant", MessageRole.ASSISTANT, item.optString("assistant"), timestamp)
+            )
+        }.filter { it.text.isNotBlank() }
+        return ConversationPromptBuilder.build(
+            history = history,
+            userText = rawInput,
+            savedFacts = memoryFacts(),
+            maxChars = maxChars,
+            maxHistoryMessages = 12
+        )
     }
 
     private fun memoryFacts(): List<MemoryFact> {
