@@ -8,8 +8,9 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * First offline runtime milestone. Data is stored only in this app's private
- * SharedPreferences. This deterministic engine is a foundation, not an LLM.
+ * Deterministic offline starter runtime.
+ * Conversation facts and history stay in this app's private preferences.
+ * This class is not a generative language model.
  */
 class LocalAssistantEngine(context: Context) {
     private val preferences = context.getSharedPreferences("assistant_memory", Context.MODE_PRIVATE)
@@ -25,13 +26,31 @@ class LocalAssistantEngine(context: Context) {
                 if (fact.isBlank()) "Tell me what you'd like me to remember."
                 else {
                     val facts = savedFacts().toMutableList()
-                    if (fact !in facts) facts.add(fact)
+                    if (facts.none { it.equals(fact, ignoreCase = true) }) facts.add(fact)
                     preferences.edit().putString("facts", facts.takeLast(100).joinToString("\n")).apply()
                     "I'll remember that on this phone."
                 }
             }
+            lower.startsWith("forget that ") -> {
+                val fact = input.substringAfter("forget that ").trim()
+                if (fact.isBlank()) "Tell me which saved fact to forget."
+                else {
+                    val facts = savedFacts().filterNot { it.equals(fact, ignoreCase = true) }
+                    preferences.edit().putString("facts", facts.joinToString("\n")).apply()
+                    if (facts.size == savedFacts().size) "I couldn't find that exact saved fact."
+                    else "I've removed that fact from local memory."
+                }
+            }
+            lower == "forget my name" || lower == "remove my name" -> {
+                preferences.edit().remove("user_name").apply()
+                "I've removed your saved name."
+            }
+            lower == "clear memory" || lower == "forget everything" -> {
+                preferences.edit().remove("facts").remove("user_name").remove("history").apply()
+                "I've cleared this app's saved facts, name and conversation history."
+            }
             lower.startsWith("my name is ") -> {
-                val name = input.substringAfter("my name is ", "").trim()
+                val name = input.substringAfter("my name is ").trim()
                 if (name.isBlank()) "What name would you like me to use?"
                 else {
                     preferences.edit().putString("user_name", name).apply()
@@ -43,13 +62,18 @@ class LocalAssistantEngine(context: Context) {
                     ?: "You haven't told me your name yet."
             lower.contains("what do you remember") || lower == "show memory" ->
                 savedFacts().let { facts ->
-                    if (facts.isEmpty()) "I don't have any saved facts yet. Say 'Remember that ...' to save one."
-                    else "Here's what I have saved on this phone:\n" + facts.joinToString("\n") { "• $it" }
+                    val name = preferences.getString("user_name", null)
+                    if (facts.isEmpty() && name == null) "I don't have any saved facts yet. Say 'Remember that ...' to save one."
+                    else buildString {
+                        append("Here's what I have saved on this phone:")
+                        if (name != null) append("\n• Your name is $name")
+                        facts.forEach { append("\n• ").append(it) }
+                    }
                 }
-            lower.contains("what did we talk about") || lower.contains("recent conversation") ->
+            lower.contains("what did we talk about") || lower.contains("recent conversation") || lower == "show history" ->
                 recentHistory().let { history ->
                     if (history.isEmpty()) "We haven't had a saved conversation yet."
-                    else "Recently, you said:\n" + history.takeLast(6).joinToString("\n") { "• " + it.optString("user") }
+                    else "Recently, you said:\n" + history.takeLast(8).joinToString("\n") { "• " + it.optString("user") }
                 }
             lower in listOf("hi", "hello", "hey", "hey assistant") ->
                 preferences.getString("user_name", null)?.let { "Hey $it! What can I help you with?" }
@@ -59,7 +83,7 @@ class LocalAssistantEngine(context: Context) {
             lower.contains("date") || lower.contains("what day") ->
                 "Today is " + DateFormat.getDateInstance(DateFormat.FULL).format(Date())
             lower.contains("help") ->
-                "You can chat with me offline, ask for the time or date, save facts with 'Remember that ...', and ask what I remember. Voice input and the watch companion are available in this build."
+                "Try: 'Remember that ...', 'What do you remember?', 'Forget that ...', 'Clear memory', 'My name is ...', 'What time is it?' or 'Show history'."
             else ->
                 "I heard you say: \"$input\". My offline starter brain is still limited. A local language model is the next major upgrade."
         }
