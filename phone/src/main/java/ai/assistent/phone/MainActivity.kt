@@ -16,6 +16,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.lifecycleScope
+import androidx.wear.remote.interactions.RemoteActivityHelper
+import androidx.core.content.ContextCompat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -61,7 +63,29 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         super.onCreate(savedInstanceState)
         engine = LocalAssistantEngine.shared(applicationContext)
         speech = TextToSpeech(this, this)
-        setContent { AssistantHome(engine = engine, voiceSettings = voiceSettings, onSpeak = { speak(it) }, onEnableFloating = { enableFloatingAssistant() }) }
+        setContent { AssistantHome(engine = engine, voiceSettings = voiceSettings, onSpeak = { speak(it) }, onEnableFloating = { enableFloatingAssistant() }, onInstallWatch = { openWatchStoreListing() }) }
+    }
+
+
+    private fun openWatchStoreListing() {
+        val intent = Intent(
+            Intent.ACTION_VIEW,
+            Uri.parse("https://play.google.com/store/apps/details?id=ai.assistent")
+        ).addCategory(Intent.CATEGORY_BROWSABLE)
+        val executor = ContextCompat.getMainExecutor(this)
+        try {
+            val future = RemoteActivityHelper(this, executor).startRemoteActivity(intent, null)
+            future.addListener({
+                try {
+                    future.get()
+                    Toast.makeText(this, "Opened the AI-assistent install page on your connected watch. Confirm Install on the watch.", Toast.LENGTH_LONG).show()
+                } catch (_: Exception) {
+                    Toast.makeText(this, "Couldn't open the watch Play Store. Make sure your watch is connected and Google Play is available.", Toast.LENGTH_LONG).show()
+                }
+            }, executor)
+        } catch (_: Exception) {
+            Toast.makeText(this, "Couldn't contact your watch. Check that it is paired and connected.", Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun enableFloatingAssistant() {
@@ -130,7 +154,8 @@ private fun AssistantHome(
     engine: LocalAssistantEngine,
     voiceSettings: SecureVoiceSettings,
     onSpeak: (String) -> Unit,
-    onEnableFloating: () -> Unit
+    onEnableFloating: () -> Unit,
+    onInstallWatch: () -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -230,6 +255,7 @@ private fun AssistantHome(
                     }
                 }
                 Button(onClick = onEnableFloating, modifier = Modifier.fillMaxWidth()) { Text("Enable floating Pupii bubble") }
+                OutlinedButton(onClick = onInstallWatch, modifier = Modifier.fillMaxWidth()) { Text("Install companion on Galaxy Watch") }
                 OutlinedButton(
                     onClick = { modelPicker.launch(arrayOf("*/*")) },
                     modifier = Modifier.fillMaxWidth()
