@@ -34,6 +34,9 @@ class LiteRtLanguageModel : LocalLanguageModel {
 
     override suspend fun load(model: LocalModelDescriptor): ModelRuntimeState =
         mutex.withLock {
+            if (state == ModelRuntimeState.READY && descriptor?.modelFile == model.modelFile) {
+                return@withLock ModelRuntimeState.READY
+            }
             if (model.format != ModelFormat.LITERT_LM) {
                 state = ModelRuntimeState.FAILED
                 return@withLock state
