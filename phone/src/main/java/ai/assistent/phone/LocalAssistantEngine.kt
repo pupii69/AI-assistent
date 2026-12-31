@@ -35,9 +35,10 @@ class LocalAssistantEngine(context: Context) {
                 val fact = input.substringAfter("forget that ").trim()
                 if (fact.isBlank()) "Tell me which saved fact to forget."
                 else {
-                    val facts = savedFacts().filterNot { it.equals(fact, ignoreCase = true) }
+                    val previous = savedFacts()
+                    val facts = previous.filterNot { it.equals(fact, ignoreCase = true) }
                     preferences.edit().putString("facts", facts.joinToString("\n")).apply()
-                    if (facts.size == savedFacts().size) "I couldn't find that exact saved fact."
+                    if (facts.size == previous.size) "I couldn't find that exact saved fact."
                     else "I've removed that fact from local memory."
                 }
             }
@@ -88,7 +89,9 @@ class LocalAssistantEngine(context: Context) {
                 "I heard you say: \"$input\". My offline starter brain is still limited. A local language model is the next major upgrade."
         }
 
-        rememberTurn(input, response)
+        if (lower != "clear memory" && lower != "forget everything") {
+            rememberTurn(input, response)
+        }
         return response
     }
 
