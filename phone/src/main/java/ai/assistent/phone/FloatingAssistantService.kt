@@ -1,14 +1,5 @@
 package ai.assistent.phone
 
-/** Center-crops the portrait by 5% zoom to hide the thin black bands at its edges. */
-private fun zoomPupiiPortrait(source: android.graphics.Bitmap): android.graphics.Bitmap {
-    val cropWidth = (source.width / 1.05f).toInt().coerceIn(1, source.width)
-    val cropHeight = (source.height / 1.05f).toInt().coerceIn(1, source.height)
-    val left = (source.width - cropWidth) / 2
-    val top = (source.height - cropHeight) / 2
-    return android.graphics.Bitmap.createBitmap(source, left, top, cropWidth, cropHeight)
-}
-
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -37,6 +28,16 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+
+/** Center-crops the portrait by 5% zoom to hide the thin black bands at its edges. */
+private fun zoomPupiiPortrait(source: android.graphics.Bitmap): android.graphics.Bitmap {
+    val cropWidth = (source.width / 1.05f).toInt().coerceIn(1, source.width)
+    val cropHeight = (source.height / 1.05f).toInt().coerceIn(1, source.height)
+    val left = (source.width - cropWidth) / 2
+    val top = (source.height - cropHeight) / 2
+    return android.graphics.Bitmap.createBitmap(source, left, top, cropWidth, cropHeight)
+}
+
 
 /** User-started floating chat head. It never listens to the microphone in the background. */
 class FloatingAssistantService : Service() {
