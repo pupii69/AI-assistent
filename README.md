@@ -25,6 +25,7 @@ A phone-first Android personal assistant with a Wear OS companion.
 - Private structured local memory for saved facts, categories, timestamps and provenance.
 - Local keyword retrieval for questions about previously saved facts.
 - Shared in-process allow-listed tool registry with bounded arguments and confirmation gates for sensitive actions.
+- Phone runtime currently registers local `get_time` and `get_date` tools; users can say `show tools` or `run tool get_time`.
 - Automatic migration of saved facts from the earlier memory format.
 - Local conversation history (last 50 turns).
 - Wear OS message listener for watch requests.
