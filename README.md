@@ -11,7 +11,8 @@ A phone-first Android personal assistant with a Wear OS companion.
 - `phone` — Android phone application, speech input/output, local assistant runtime and private memory.
 - `watch` — Wear OS companion that captures voice requests and sends them to the phone.
 - `assistant-core` — shared conversation models, memory and prompt preparation.
-- `local-language` — on-device language-model contracts, model metadata and runtime lifecycle boundary; ready for a concrete inference backend.
+- `local-language` — shared on-device language-model contracts and model metadata.
+- The phone app integrates Google's LiteRT-LM runtime for local `.litertlm` model inference.
 - `assets/anima`, `assets/normal`, `assets/doggy` — reserved asset collections.
 
 ## Current implementation
@@ -31,7 +32,9 @@ A phone-first Android personal assistant with a Wear OS companion.
 - Local keyword retrieval for questions about previously saved facts.
 - Shared in-process allow-listed tool registry with bounded arguments and confirmation gates for sensitive actions.
 - Phone runtime currently registers local `get_time` and `get_date` tools; users can say `show tools` or `run tool get_time`.
-- Bounded conversation prompt builder prepares role-labelled chat history and relevant saved memories for the on-device language-model module. The phone runtime now exposes `prepareModelPrompt()` to assemble its persisted conversation and saved facts for a model backend.
+- Bounded conversation prompt builder prepares role-labelled chat history and relevant saved memories. `prepareModelPrompt()` feeds this context to the local inference runtime.
+- Users can import a `.litertlm` model from device storage in the phone app. The app copies it into private storage, loads it on a background thread, and uses it for chat; a previously imported model is loaded again on app start.
+- Phone chat and the floating Pupii panel use the same local-model backend when a model is loaded. Explicit memory and device utility commands remain on the deterministic local path.
 - Automatic migration of saved facts from the earlier memory format.
 - Local conversation history (last 50 turns).
 - Wear OS message listener for watch requests.
@@ -43,15 +46,15 @@ A phone-first Android personal assistant with a Wear OS companion.
 - Displays the phone's response while the watch app is open.
 
 ### Important limitations
-- The current response engine is a deterministic offline starter with structured memory retrieval, not a generative language model. The new `local-language` module defines the inference API and model metadata, but a real inference backend and model file are not integrated yet.
+- A real on-device inference backend is integrated using Google's LiteRT-LM Android runtime. It runs locally with the CPU backend and accepts `.litertlm` models (not GGUF files). No model is bundled in the APK: import one in the app to enable generative replies. Without a model, the deterministic offline starter remains the fallback.
 - Memory retrieval is currently lexical, not semantic, and facts are saved only when explicitly requested.
 - Speech recognition is provided by Android's installed recognition service and may require a network connection.
 - Watch messaging requires Google Play services and a paired, connected Wear OS device.
 - The floating overlay requires the user to explicitly enable it and grant Android's “Display over other apps” permission. Android may restrict foreground services or overlay behaviour depending on device settings and OS version.
-- The floating chat currently uses the same deterministic starter engine and local memory as the phone app; it is not yet backed by a generative model.
-- The conversation prompt builder sanitizes role-labelled context and prioritizes the current user request and newest conversation history within its character budget; this prepares context for a future model but does not itself run an LLM.
+- The floating chat uses the same on-device model backend when its service has finished loading the imported model; it falls back to the deterministic engine if no model is loaded.
+- The conversation prompt builder sanitizes role-labelled context and prioritizes the current user request and newest conversation history within its character budget before local inference.
 - Prompt-builder tests cover relevance filtering, tight context budgets, and exclusion of older history without confusing message numbers that share a text prefix.
-- A persistent wake-word service, background microphone listening, rich phone controls, and actual local LLM inference are not implemented yet.
+- A persistent wake-word service and background microphone listening are not implemented. Model performance and memory use still need validation on the physical Galaxy Note20 Ultra.
 - A successful CI build confirms compilation and unit tests, not live ElevenLabs connectivity or physical-device playback.
 
 ## Optional ElevenLabs voice
@@ -69,7 +72,7 @@ See [docs/RESEARCH_AND_ROADMAP.md](docs/RESEARCH_AND_ROADMAP.md) for research in
 Requirements:
 - JDK 17
 - Android SDK Platform 35
-- Android Gradle Plugin 8.7.3 (Gradle 8.9)
+- Android Gradle Plugin 8.10.1 (Gradle 8.11.1)
 - Android Studio with Kotlin support
 
 Open the repository in Android Studio and sync Gradle. Build both debug applications with:
@@ -86,4 +89,4 @@ The shared assistant-core message and reply models have JVM unit tests. GitHub A
 
 ## Architecture direction
 
-The phone is the primary assistant host. The watch is a lightweight remote interface. The floating chat-head is an optional user-controlled entry point that lets Pupii stay accessible while other phone apps remain in use. The next major milestone is integrating a suitably small local language model on the phone, then adding safe, permission-gated Android actions.
+The phone is the primary assistant host. The watch is a lightweight remote interface. The floating chat-head is an optional user-controlled entry point that lets Pupii stay accessible while other phone apps remain in use. The phone now has a real local inference path. Next milestones are device testing and tuning, model download management, streaming UI polish, then safe, permission-gated Android actions.
