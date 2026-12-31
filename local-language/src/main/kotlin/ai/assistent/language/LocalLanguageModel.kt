@@ -23,6 +23,7 @@ data class LocalModelDescriptor(
 enum class ModelFormat {
     GGUF,
     LITERT,
+    LITERT_LM,
     UNKNOWN
 }
 
