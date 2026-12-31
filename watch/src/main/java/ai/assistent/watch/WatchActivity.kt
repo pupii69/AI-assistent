@@ -8,7 +8,14 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import android.graphics.BitmapFactory
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -52,7 +59,15 @@ class WatchActivity : ComponentActivity(), MessageClient.OnMessageReceivedListen
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
-                    Text("AI-assistent", style = MaterialTheme.typography.titleLarge)
+                    val context = LocalContext.current
+                    val pupiiPortrait = remember {
+                        context.assets.open("anima/file_00000000d43481fa82e97f8c15562e5f.png").use {
+                            BitmapFactory.decodeStream(it).asImageBitmap()
+                        }
+                    }
+                    Image(bitmap = pupiiPortrait, contentDescription = "Pupii Solís", modifier = Modifier.size(112.dp).clip(CircleShape), contentScale = ContentScale.Crop)
+                    Spacer(Modifier.height(8.dp))
+                    Text("Pupii Solís", style = MaterialTheme.typography.titleLarge)
                     Spacer(Modifier.height(8.dp))
                     Text(response, style = MaterialTheme.typography.bodySmall)
                     Spacer(Modifier.height(12.dp))
