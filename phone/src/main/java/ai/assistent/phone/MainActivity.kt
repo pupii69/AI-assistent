@@ -2,7 +2,10 @@ package ai.assistent.phone
 
 import android.app.Activity
 import android.content.Intent
-import android.os.Bundle
+import android.net.Uri
+import android.provider.Settings
+import android.widget.Toast
+import android.os.Bundle\nimport android.os.Build
 import android.media.MediaPlayer
 import android.util.Log
 import android.speech.RecognizerIntent
@@ -47,10 +50,10 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         super.onCreate(savedInstanceState)
         engine = LocalAssistantEngine(applicationContext)
         speech = TextToSpeech(this, this)
-        setContent { AssistantHome(engine = engine, voiceSettings = voiceSettings, onSpeak = { speak(it) }) }
+        setContent { AssistantHome(engine = engine, voiceSettings = voiceSettings, onSpeak = { speak(it) }, onEnableFloating = { enableFloatingAssistant() }) }
     }
 
-    override fun onInit(status: Int) {
+    private fun enableFloatingAssistant() {\n        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this)) {\n            Toast.makeText(this, "Allow AI-assistent to display over other apps, then return here.", Toast.LENGTH_LONG).show()\n            startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))\n            return\n        }\n        val intent = Intent(this, FloatingAssistantService::class.java)\n        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(intent) else startService(intent)\n        Toast.makeText(this, "Pupii floating bubble enabled.", Toast.LENGTH_SHORT).show()\n    }\n\n    override fun onInit(status: Int) {
         speechReady = status == TextToSpeech.SUCCESS
         if (speechReady) speech?.language = Locale.getDefault()
     }
@@ -158,7 +161,7 @@ private fun AssistantHome(
                         Text("Your phone-powered personal assistant", style = MaterialTheme.typography.titleMedium)
                     }
                 }
-                OutlinedButton(onClick = { showVoiceSettings = !showVoiceSettings }) {
+                Button(onClick = onEnableFloating, modifier = Modifier.fillMaxWidth()) { Text("Enable floating Pupii bubble") }\n                OutlinedButton(onClick = { showVoiceSettings = !showVoiceSettings }) {
                     Text(if (showVoiceSettings) "Hide voice settings" else "Voice settings")
                 }
                 if (showVoiceSettings) {
