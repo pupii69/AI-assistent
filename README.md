@@ -17,12 +17,12 @@ A phone-first Android personal assistant with a Wear OS companion.
 ## Current implementation
 
 ### Phone
-- Compose-based assistant interface with Pupii Solís's portrait displayed during conversations.
+- Compose-based assistant interface with Pupii Solís's portrait displayed during conversations, center-cropped with a 5% zoom to remove thin black bands at the top and bottom.
 - User-started floating Pupii chat-head overlay, using the same portrait, which can stay above other apps after Android overlay permission is granted.
 - The floating portrait can be dragged; tapping it opens a compact chat panel and the minimise control closes the panel without stopping the bubble.
 - Floating chat includes a text composer and Send button; the keyboard Send/Enter action submits messages.
 - The floating service runs as a foreground service with a persistent notification and does not start background microphone listening.
-- The same portrait is packaged from the shared `assets/anima` folder and displayed on the Wear OS companion.
+- The same portrait is packaged from the shared `assets/anima` folder and displayed on the Wear OS companion with the same 5% center crop.
 - Android speech recognition through `RecognizerIntent`.
 - Spoken responses through Android Text-to-Speech by default.
 - Optional ElevenLabs speech through the existing Pupii-Sol-s MCP service, with automatic Android TTS fallback.
