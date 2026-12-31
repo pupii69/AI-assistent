@@ -12,16 +12,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
 class MainActivity : ComponentActivity() {
+    private lateinit var engine: LocalAssistantEngine
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { AssistantHome() }
+        engine = LocalAssistantEngine(applicationContext)
+        setContent { AssistantHome(engine) }
     }
 }
 
 @Composable
-private fun AssistantHome() {
+private fun AssistantHome(engine: LocalAssistantEngine) {
     var input by remember { mutableStateOf("") }
-    var reply by remember { mutableStateOf("Hi! I'm your AI-assistent. The phone will run the assistant; the watch will be your companion.") }
+    var reply by remember { mutableStateOf("Hi! I'm your AI-assistent. I can answer a few simple requests offline and keep basic memory on this phone.") }
     var listening by remember { mutableStateOf(false) }
 
     MaterialTheme {
@@ -31,7 +34,7 @@ private fun AssistantHome() {
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 Text("AI-assistent", style = MaterialTheme.typography.headlineLarge)
-                Text("Your personal assistant", style = MaterialTheme.typography.titleMedium)
+                Text("Phone-powered personal assistant", style = MaterialTheme.typography.titleMedium)
                 Card(Modifier.fillMaxWidth()) {
                     Text(reply, Modifier.padding(16.dp))
                 }
@@ -44,7 +47,7 @@ private fun AssistantHome() {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Button(onClick = {
                         if (input.isNotBlank()) {
-                            reply = "I heard: $input\n\nThe conversation engine is the next implementation step."
+                            reply = engine.reply(input)
                             input = ""
                         }
                     }) { Text("Send") }
@@ -53,8 +56,8 @@ private fun AssistantHome() {
                     }
                 }
                 Text(
-                    if (listening) "Microphone UI prototype — speech recognition is not connected yet."
-                    else "Voice, local memory and phone controls are being added in stages.",
+                    if (listening) "Microphone control is a placeholder; speech recognition is not connected yet."
+                    else "Offline starter engine and local memory are active. Voice and watch linking are next.",
                     style = MaterialTheme.typography.bodySmall
                 )
             }
