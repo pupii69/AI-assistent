@@ -16,7 +16,11 @@ A phone-first Android personal assistant with a Wear OS companion.
 ## Current implementation
 
 ### Phone
-- Compose-based assistant interface with Pupii Solís's README portrait displayed during conversations.
+- Compose-based assistant interface with Pupii Solís's portrait displayed during conversations.
+- User-started floating Pupii chat-head overlay, using the same portrait, which can stay above other apps after Android overlay permission is granted.
+- The floating portrait can be dragged; tapping it opens a compact chat panel and the minimise control closes the panel without stopping the bubble.
+- Floating chat includes a text composer and Send button; the keyboard Send/Enter action submits messages.
+- The floating service runs as a foreground service with a persistent notification and does not start background microphone listening.
 - The same portrait is packaged from the shared `assets/anima` folder and displayed on the Wear OS companion.
 - Android speech recognition through `RecognizerIntent`.
 - Spoken responses through Android Text-to-Speech by default.
@@ -42,7 +46,9 @@ A phone-first Android personal assistant with a Wear OS companion.
 - Memory retrieval is currently lexical, not semantic, and facts are saved only when explicitly requested.
 - Speech recognition is provided by Android's installed recognition service and may require a network connection.
 - Watch messaging requires Google Play services and a paired, connected Wear OS device.
-- A persistent wake-word service, background listening, rich phone controls, notifications, and a local LLM are not implemented yet.
+- The floating overlay requires the user to explicitly enable it and grant Android's “Display over other apps” permission. Android may restrict foreground services or overlay behaviour depending on device settings and OS version.
+- The floating chat currently uses the same deterministic starter engine and local memory as the phone app; it is not yet backed by a generative model.
+- A persistent wake-word service, background microphone listening, rich phone controls, and a local LLM are not implemented yet.
 - A successful CI build confirms compilation and unit tests, not live ElevenLabs connectivity or physical-device playback.
 
 ## Optional ElevenLabs voice
@@ -77,4 +83,4 @@ The shared assistant-core message and reply models have JVM unit tests. GitHub A
 
 ## Architecture direction
 
-The phone is the primary assistant host. The watch is a lightweight remote interface. The next major milestone is integrating a suitably small local language model on the phone, then adding safe, permission-gated Android actions and a user-controlled activation flow.
+The phone is the primary assistant host. The watch is a lightweight remote interface. The floating chat-head is an optional user-controlled entry point that lets Pupii stay accessible while other phone apps remain in use. The next major milestone is integrating a suitably small local language model on the phone, then adding safe, permission-gated Android actions.
