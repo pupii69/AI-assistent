@@ -32,6 +32,11 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 
 /** User-started floating chat head. It never listens to the microphone in the background. */
 class FloatingAssistantService : Service() {
@@ -43,10 +48,14 @@ class FloatingAssistantService : Service() {
     private var bubbleParams: WindowManager.LayoutParams? = null
     private var panelParams: WindowManager.LayoutParams? = null
     private lateinit var conversation: LinearLayout
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     override fun onCreate() {
         super.onCreate()
         engine = LocalAssistantEngine(applicationContext)
+        if (engine.modelFile.isFile) {
+            serviceScope.launch { engine.loadModel() }
+        }
         windows = getSystemService(WINDOW_SERVICE) as WindowManager
         startForeground(NOTIFICATION_ID, notification())
         showBubble()
@@ -156,7 +165,13 @@ class FloatingAssistantService : Service() {
             val message = input.text?.toString().orEmpty().trim()
             if (message.isNotEmpty()) {
                 addMessage(message, true); input.setText("")
-                addMessage(engine.reply(message), false)
+                addMessage("Thinking…", false)
+                serviceScope.launch {
+                    val answer = engine.replyWithModel(message)
+                    if (conversation.childCount > 0) conversation.removeViewAt(conversation.childCount - 1)
+                    addMessage(answer, false)
+                    scroll.post { scroll.fullScroll(View.FOCUS_DOWN) }
+                }
                 scroll.post { scroll.fullScroll(View.FOCUS_DOWN) }
             }
         }
@@ -186,6 +201,7 @@ class FloatingAssistantService : Service() {
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     override fun onDestroy() {
+        serviceScope.cancel()
         panel?.let { windows.removeView(it) }; panel = null
         bubble?.let { windows.removeView(it) }; bubble = null
         super.onDestroy()
