@@ -13,6 +13,7 @@ android {
         versionCode = 2
         versionName = "0.2.0"
     }
+    sourceSets.getByName("main").assets.srcDir(rootProject.file("assets"))
     buildFeatures { compose = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
