@@ -16,7 +16,8 @@ A phone-first Android personal assistant with a Wear OS companion.
 ## Current implementation
 
 ### Phone
-- Compose-based assistant interface.
+- Compose-based assistant interface with Pupii Solís's README portrait displayed during conversations.
+- The same portrait is packaged from the shared `assets/anima` folder and displayed on the Wear OS companion.
 - Android speech recognition through `RecognizerIntent`.
 - Spoken responses through Android Text-to-Speech by default.
 - Optional ElevenLabs speech through the existing Pupii-Sol-s MCP service, with automatic Android TTS fallback.
