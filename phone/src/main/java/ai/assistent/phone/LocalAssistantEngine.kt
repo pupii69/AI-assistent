@@ -27,6 +27,17 @@ import java.util.Locale
  * This class is not a generative language model.
  */
 class LocalAssistantEngine(context: Context) {
+    companion object {
+        @Volatile private var sharedInstance: LocalAssistantEngine? = null
+
+        fun shared(context: Context): LocalAssistantEngine =
+            sharedInstance ?: synchronized(this) {
+                sharedInstance ?: LocalAssistantEngine(context.applicationContext).also {
+                    sharedInstance = it
+                }
+            }
+    }
+
     private val appContext = context.applicationContext
     private val languageModel = LiteRtLanguageModel()
     val modelFile: File = File(appContext.filesDir, "models/pupii-model.litertlm")
