@@ -18,7 +18,8 @@ A phone-first Android personal assistant with a Wear OS companion.
 ### Phone
 - Compose-based assistant interface.
 - Android speech recognition through `RecognizerIntent`.
-- Spoken responses through Android Text-to-Speech.
+- Spoken responses through Android Text-to-Speech by default.
+- Optional ElevenLabs speech through the existing Pupii-Sol-s MCP service, with automatic Android TTS fallback.
 - Offline starter responses for greetings, date and time.
 - Private local memory for saved facts and the user's chosen name.
 - Local conversation history (last 50 turns).
@@ -35,7 +36,13 @@ A phone-first Android personal assistant with a Wear OS companion.
 - Speech recognition is provided by Android's installed recognition service and may require a network connection.
 - Watch messaging requires Google Play services and a paired, connected Wear OS device.
 - A persistent wake-word service, background listening, rich phone controls, notifications, and a local LLM are not implemented yet.
-- No app build or device test has yet been confirmed by CI; treat this as active development code.
+- A successful CI build confirms compilation and unit tests, not live ElevenLabs connectivity or physical-device playback.
+
+## Optional ElevenLabs voice
+
+The phone app can use the separate `pupii69/Pupii-Sol-s` MCP service for Pupii's ElevenLabs voice. In the phone app, open **Voice settings** and enter the deployed HTTPS MCP endpoint ending in `/mcp` plus the separate `MCP_ACCESS_TOKEN` configured in the hosting provider. The access token is encrypted at rest using Android Keystore. The ElevenLabs API key stays on the MCP server and must never be entered into the app.
+
+The app performs MCP initialization, discovers the `speak` tool, requests MP3 audio, and plays the returned audio. If the endpoint is not configured or a request fails, it falls back to Android Text-to-Speech. The app cannot verify a live connection until a real endpoint and token are configured on a device. Deploying or changing the MCP service is a separate operation from building this Android app.
 
 ## Build
 
