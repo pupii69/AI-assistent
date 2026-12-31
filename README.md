@@ -48,6 +48,7 @@ A phone-first Android personal assistant with a Wear OS companion.
 - Watch messaging requires Google Play services and a paired, connected Wear OS device.
 - The floating overlay requires the user to explicitly enable it and grant Android's “Display over other apps” permission. Android may restrict foreground services or overlay behaviour depending on device settings and OS version.
 - The floating chat currently uses the same deterministic starter engine and local memory as the phone app; it is not yet backed by a generative model.
+- The conversation prompt builder sanitizes role-labelled context and prioritizes the current user request and newest conversation history within its character budget; this prepares context for a future model but does not itself run an LLM.
 - A persistent wake-word service, background microphone listening, rich phone controls, and a local LLM are not implemented yet.
 - A successful CI build confirms compilation and unit tests, not live ElevenLabs connectivity or physical-device playback.
 
