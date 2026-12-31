@@ -7,9 +7,13 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -22,8 +26,8 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Build phone and watch apps
-        run: gradle --no-daemon assembleDebug
+      - name: Run tests and build phone and watch apps
+        run: gradle --no-daemon test assembleDebug
       - name: Upload debug APKs
         uses: actions/upload-artifact@v4
         if: success()
