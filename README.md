@@ -10,7 +10,8 @@ A phone-first Android personal assistant with a Wear OS companion.
 
 - `phone` — Android phone application, speech input/output, local assistant runtime and private memory.
 - `watch` — Wear OS companion that captures voice requests and sends them to the phone.
-- `assistant-core` — shared conversation models and interfaces for the future AI runtime.
+- `assistant-core` — shared conversation models, memory and prompt preparation.
+- `local-language` — on-device language-model contracts, model metadata and runtime lifecycle boundary; ready for a concrete inference backend.
 - `assets/anima`, `assets/normal`, `assets/doggy` — reserved asset collections.
 
 ## Current implementation
@@ -30,7 +31,7 @@ A phone-first Android personal assistant with a Wear OS companion.
 - Local keyword retrieval for questions about previously saved facts.
 - Shared in-process allow-listed tool registry with bounded arguments and confirmation gates for sensitive actions.
 - Phone runtime currently registers local `get_time` and `get_date` tools; users can say `show tools` or `run tool get_time`.
-- Bounded conversation prompt builder prepares role-labelled chat history and relevant saved memories for a future on-device language model. The phone runtime now exposes `prepareModelPrompt()` to assemble its persisted conversation and saved facts for a model backend.
+- Bounded conversation prompt builder prepares role-labelled chat history and relevant saved memories for the on-device language-model module. The phone runtime now exposes `prepareModelPrompt()` to assemble its persisted conversation and saved facts for a model backend.
 - Automatic migration of saved facts from the earlier memory format.
 - Local conversation history (last 50 turns).
 - Wear OS message listener for watch requests.
@@ -42,7 +43,7 @@ A phone-first Android personal assistant with a Wear OS companion.
 - Displays the phone's response while the watch app is open.
 
 ### Important limitations
-- The current response engine is a deterministic offline starter with structured memory retrieval, not a generative language model.
+- The current response engine is a deterministic offline starter with structured memory retrieval, not a generative language model. The new `local-language` module defines the inference API and model metadata, but a real inference backend and model file are not integrated yet.
 - Memory retrieval is currently lexical, not semantic, and facts are saved only when explicitly requested.
 - Speech recognition is provided by Android's installed recognition service and may require a network connection.
 - Watch messaging requires Google Play services and a paired, connected Wear OS device.
@@ -50,7 +51,7 @@ A phone-first Android personal assistant with a Wear OS companion.
 - The floating chat currently uses the same deterministic starter engine and local memory as the phone app; it is not yet backed by a generative model.
 - The conversation prompt builder sanitizes role-labelled context and prioritizes the current user request and newest conversation history within its character budget; this prepares context for a future model but does not itself run an LLM.
 - Prompt-builder tests cover relevance filtering, tight context budgets, and exclusion of older history without confusing message numbers that share a text prefix.
-- A persistent wake-word service, background microphone listening, rich phone controls, and a local LLM are not implemented yet.
+- A persistent wake-word service, background microphone listening, rich phone controls, and actual local LLM inference are not implemented yet.
 - A successful CI build confirms compilation and unit tests, not live ElevenLabs connectivity or physical-device playback.
 
 ## Optional ElevenLabs voice
