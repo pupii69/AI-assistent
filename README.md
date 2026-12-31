@@ -44,11 +44,11 @@ Requirements:
 Open the repository in Android Studio and sync Gradle. Build both debug applications with:
 
 ```bash
-gradle --no-daemon assembleDebug
+gradle --no-daemon test assembleDebug
 ```
 
 The phone and watch APKs are generated under their respective `build/outputs/apk/debug/` directories.
 
-## Architecture direction
+## Tests\n\nThe shared assistant-core message and reply models have JVM unit tests. GitHub Actions runs the test task before assembling the phone and watch debug APKs.\n\n## Architecture direction
 
 The phone is the primary assistant host. The watch is a lightweight remote interface. The next major milestone is integrating a suitably small local language model on the phone, then adding safe, permission-gated Android actions and a user-controlled activation flow.
