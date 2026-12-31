@@ -1,14 +1,5 @@
 package ai.assistent.phone
 
-/** Center-crops the portrait by 5% zoom to hide the thin black bands at its edges. */
-private fun zoomPupiiPortrait(source: android.graphics.Bitmap): android.graphics.Bitmap {
-    val cropWidth = (source.width / 1.05f).toInt().coerceIn(1, source.width)
-    val cropHeight = (source.height / 1.05f).toInt().coerceIn(1, source.height)
-    val left = (source.width - cropWidth) / 2
-    val top = (source.height - cropHeight) / 2
-    return android.graphics.Bitmap.createBitmap(source, left, top, cropWidth, cropHeight)
-}
-
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
@@ -41,10 +32,20 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import java.util.Locale
+
+/** Center-crops the portrait by 5% zoom to hide the thin black bands at its edges. */
+private fun zoomPupiiPortrait(source: android.graphics.Bitmap): android.graphics.Bitmap {
+    val cropWidth = (source.width / 1.05f).toInt().coerceIn(1, source.width)
+    val cropHeight = (source.height / 1.05f).toInt().coerceIn(1, source.height)
+    val left = (source.width - cropWidth) / 2
+    val top = (source.height - cropHeight) / 2
+    return android.graphics.Bitmap.createBitmap(source, left, top, cropWidth, cropHeight)
+}
 
 private data class ChatLine(val text: String, val fromUser: Boolean)
 
@@ -131,8 +132,11 @@ private fun AssistantHome(
     onSpeak: (String) -> Unit,
     onEnableFloating: () -> Unit
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var input by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("Ready") }
+    var modelReady by remember { mutableStateOf(engine.modelState == ai.assistent.language.ModelRuntimeState.READY) }
     var showVoiceSettings by remember { mutableStateOf(false) }
     var endpoint by remember { mutableStateOf(voiceSettings.load().endpoint) }
     var accessToken by remember { mutableStateOf(voiceSettings.load().accessToken) }
@@ -142,12 +146,55 @@ private fun AssistantHome(
 
     fun submit(text: String) {
         if (text.isNotBlank()) {
-            messages.add(ChatLine(text.trim(), true))
-            val answer = engine.reply(text)
-            messages.add(ChatLine(answer, false))
+            val clean = text.trim()
+            messages.add(ChatLine(clean, true))
             input = ""
-            status = "Answered on this phone"
-            onSpeak(answer)
+            status = "Thinking on this phone…"
+            scope.launch {
+                val answer = engine.replyWithModel(clean)
+                messages.add(ChatLine(answer, false))
+                modelReady = engine.modelState == ai.assistent.language.ModelRuntimeState.READY
+                status = if (modelReady) "Answered with the on-device model" else "Answered with the offline starter"
+                onSpeak(answer)
+            }
+        }
+    }
+
+    val modelPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                status = "Copying local model into app storage…"
+                val copied = runCatching {
+                    withContext(Dispatchers.IO) {
+                        val directory = File(context.filesDir, "models").apply { mkdirs() }
+                        val temporary = File(directory, "pupii-model.litertlm.partial")
+                        context.contentResolver.openInputStream(uri)?.use { source ->
+                            temporary.outputStream().use { destination -> source.copyTo(destination) }
+                        } ?: error("Android could not open the selected model file.")
+                        val destination = File(directory, "pupii-model.litertlm")
+                        if (destination.exists()) destination.delete()
+                        check(temporary.renameTo(destination)) { "Could not finish saving the model." }
+                        destination
+                    }
+                }
+                copied.onSuccess { file ->
+                    status = "Loading model on this phone…"
+                    modelReady = engine.loadModel(file) == ai.assistent.language.ModelRuntimeState.READY
+                    status = if (modelReady) "Local model loaded and ready" else "Model could not load. Check the .litertlm file and device memory."
+                }.onFailure { error ->
+                    status = "Model import failed: ${error.message ?: "unknown error"}"
+                }
+            }
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        if (engine.modelFile.isFile && engine.modelState != ai.assistent.language.ModelRuntimeState.READY) {
+            status = "Loading saved local model…"
+            modelReady = engine.loadModel() == ai.assistent.language.ModelRuntimeState.READY
+            status = if (modelReady) "Saved local model ready" else "Saved model could not load"
         }
     }
 
@@ -170,7 +217,6 @@ private fun AssistantHome(
                 Modifier.fillMaxSize().padding(padding).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                val context = LocalContext.current
                 val pupiiPortrait = remember {
                     context.assets.open("anima/file_00000000d43481fa82e97f8c15562e5f.png").use {
                         zoomPupiiPortrait(BitmapFactory.decodeStream(it)).asImageBitmap()
@@ -184,6 +230,15 @@ private fun AssistantHome(
                     }
                 }
                 Button(onClick = onEnableFloating, modifier = Modifier.fillMaxWidth()) { Text("Enable floating Pupii bubble") }
+                OutlinedButton(
+                    onClick = { modelPicker.launch(arrayOf("*/*")) },
+                    modifier = Modifier.fillMaxWidth()
+                ) { Text(if (modelReady) "Replace on-device model" else "Choose local AI model (.litertlm)") }
+                Text(
+                    if (modelReady) "Local AI is loaded. Prompts run on this phone."
+                    else "No local AI model loaded. The offline starter will answer until you add one.",
+                    style = MaterialTheme.typography.bodySmall
+                )
                 OutlinedButton(onClick = { showVoiceSettings = !showVoiceSettings }) {
                     Text(if (showVoiceSettings) "Hide voice settings" else "Voice settings")
                 }
