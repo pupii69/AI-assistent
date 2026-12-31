@@ -43,6 +43,18 @@ class ConversationPromptBuilderTest {
         assertTrue(prompt.contains("old message 20") || prompt.contains("old message 19"))
     }
 
+
+    @Test
+    fun preservesCurrentMessageWhenContextBudgetIsTight() {
+        val latest = "Please keep this exact latest request."
+        val history = (1..30).map {
+            AssistantMessage(it.toString(), MessageRole.USER, "old context $it ".repeat(20), it.toLong())
+        }
+        val prompt = ConversationPromptBuilder.build(history, latest, maxChars = 220)
+        assertTrue(prompt.length <= 220)
+        assertTrue(prompt.endsWith("USER: " + latest))
+    }
+
     @Test
     fun blankInputAndNonPositiveBudgetReturnEmpty() {
         assertEquals("", ConversationPromptBuilder.build(emptyList(), "  "))
