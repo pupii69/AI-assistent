@@ -1,25 +1,54 @@
 # AI-assistent
 
-A personal Android voice assistant with a phone-first runtime and a Wear OS companion.
+A phone-first Android personal assistant with a Wear OS companion.
 
-## Project modules
+## Modules
 
-- `phone` — Android phone app and assistant runtime host.
-- `watch` — Wear OS companion app for voice requests, responses and phone/watch status.
-- `assistant-core` — shared Kotlin assistant logic, conversation models and local memory interfaces.
+- `phone` — Android phone application, speech input/output, local assistant runtime and private memory.
+- `watch` — Wear OS companion that captures voice requests and sends them to the phone.
+- `assistant-core` — shared conversation models and interfaces for the future AI runtime.
+- `assets/anima`, `assets/normal`, `assets/doggy` — reserved asset collections.
 
-## Development status
+## Current implementation
 
-Initial project scaffold. Voice interaction, local model integration, persistent memory, device actions and phone/watch Data Layer messaging are being developed in stages.
+### Phone
+- Compose-based assistant interface.
+- Android speech recognition through `RecognizerIntent`.
+- Spoken responses through Android Text-to-Speech.
+- Offline starter responses for greetings, date and time.
+- Private local memory for saved facts and the user's chosen name.
+- Local conversation history (last 50 turns).
+- Wear OS message listener for watch requests.
+
+### Watch
+- Wear OS companion screen.
+- Voice capture through the system speech recognizer.
+- Sends requests to the paired phone using Google Play services Wearable MessageClient.
+- Displays the phone's response while the watch app is open.
+
+### Important limitations
+- The current response engine is a small deterministic offline starter, not a generative language model.
+- Speech recognition is provided by Android's installed recognition service and may require a network connection.
+- Watch messaging requires Google Play services and a paired, connected Wear OS device.
+- A persistent wake-word service, background listening, rich phone controls, notifications, and a local LLM are not implemented yet.
+- No app build or device test has yet been confirmed by CI; treat this as active development code.
 
 ## Build
 
-Requires JDK 17 and Android SDK. Open this repository in Android Studio and allow Gradle sync. Build variants and SDK requirements will be documented as the project is verified.
+Requirements:
+- JDK 17
+- Android SDK Platform 35
+- Android Gradle Plugin 8.7.3 (Gradle 8.9)
+- Android Studio with Kotlin support
 
-## Design principles
+Open the repository in Android Studio and sync Gradle. Build both debug applications with:
 
-- Phone is the primary processing device.
-- Keep conversations and memory local by default.
-- Request Android permissions only when a feature needs them.
-- Use explicit user actions for sensitive device operations.
-- Watch communicates with the phone; it is not a second independent AI runtime.
+```bash
+gradle --no-daemon assembleDebug
+```
+
+The phone and watch APKs are generated under their respective `build/outputs/apk/debug/` directories.
+
+## Architecture direction
+
+The phone is the primary assistant host. The watch is a lightweight remote interface. The next major milestone is integrating a suitably small local language model on the phone, then adding safe, permission-gated Android actions and a user-controlled activation flow.
