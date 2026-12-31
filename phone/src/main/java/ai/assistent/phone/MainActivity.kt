@@ -59,7 +59,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        engine = LocalAssistantEngine(applicationContext)
+        engine = LocalAssistantEngine.shared(applicationContext)
         speech = TextToSpeech(this, this)
         setContent { AssistantHome(engine = engine, voiceSettings = voiceSettings, onSpeak = { speak(it) }, onEnableFloating = { enableFloatingAssistant() }) }
     }
