@@ -59,3 +59,8 @@ The target phone is a Galaxy Note20 Ultra. Do not assume that benchmarks from a 
 ## Important limitations
 
 The current assistant is still a deterministic command-and-memory engine, not a generative local LLM. The new memory retrieval is lexical rather than semantic. No Faraday, Vesta or PalmClaw source code has been copied. A successful CI build will verify compilation and tests, not performance or compatibility on the user's phone.
+
+
+## Memory context preparation
+
+The shared core now includes `MemoryContextBuilder`, which selects relevant explicitly saved facts, labels them by category, strips embedded line breaks, and applies a character budget. This is a tested prompt-context boundary for the future on-device model; the current deterministic reply engine does not yet call an LLM or consume this context. It is deliberately retrieval, not model training.
