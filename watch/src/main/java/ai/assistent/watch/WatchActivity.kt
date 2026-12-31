@@ -1,5 +1,14 @@
 package ai.assistent.watch
 
+/** Center-crops the portrait by 5% zoom to hide the thin black bands at its edges. */
+private fun zoomPupiiPortrait(source: android.graphics.Bitmap): android.graphics.Bitmap {
+    val cropWidth = (source.width / 1.05f).toInt().coerceIn(1, source.width)
+    val cropHeight = (source.height / 1.05f).toInt().coerceIn(1, source.height)
+    val left = (source.width - cropWidth) / 2
+    val top = (source.height - cropHeight) / 2
+    return android.graphics.Bitmap.createBitmap(source, left, top, cropWidth, cropHeight)
+}
+
 import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
@@ -62,7 +71,7 @@ class WatchActivity : ComponentActivity(), MessageClient.OnMessageReceivedListen
                     val context = LocalContext.current
                     val pupiiPortrait = remember {
                         context.assets.open("anima/file_00000000d43481fa82e97f8c15562e5f.png").use {
-                            BitmapFactory.decodeStream(it).asImageBitmap()
+                            zoomPupiiPortrait(BitmapFactory.decodeStream(it)).asImageBitmap()
                         }
                     }
                     Image(bitmap = pupiiPortrait, contentDescription = "Pupii Solís", modifier = Modifier.size(112.dp).clip(CircleShape), contentScale = ContentScale.Crop)
