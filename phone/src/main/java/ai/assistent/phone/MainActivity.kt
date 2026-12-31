@@ -3,12 +3,19 @@ package ai.assistent.phone
 import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
+import android.media.MediaPlayer
+import android.util.Log
 import android.speech.RecognizerIntent
 import android.speech.tts.TextToSpeech
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -16,6 +23,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import java.util.Locale
 
 private data class ChatLine(val text: String, val fromUser: Boolean)
@@ -24,12 +32,15 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
     private lateinit var engine: LocalAssistantEngine
     private var speech: TextToSpeech? = null
     private var speechReady = false
+    private val voiceSettings by lazy { SecureVoiceSettings(applicationContext) }
+    private val mcpVoice = ElevenLabsMcpVoice()
+    private var mediaPlayer: MediaPlayer? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         engine = LocalAssistantEngine(applicationContext)
         speech = TextToSpeech(this, this)
-        setContent { AssistantHome(engine = engine, onSpeak = { speak(it) }) }
+        setContent { AssistantHome(engine = engine, voiceSettings = voiceSettings, onSpeak = { speak(it) }) }
     }
 
     override fun onInit(status: Int) {
@@ -38,10 +49,44 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
     }
 
     private fun speak(text: String) {
+        val settings = voiceSettings.load()
+        if (settings.endpoint.isBlank() || settings.accessToken.isBlank()) {
+            speakWithAndroid(text)
+            return
+        }
+        lifecycleScope.launch {
+            try {
+                val audio = mcpVoice.synthesize(text, settings)
+                val file = withContext(Dispatchers.IO) {
+                    File(cacheDir, "pupii-voice.mp3").apply { writeBytes(audio) }
+                }
+                mediaPlayer?.release()
+                mediaPlayer = MediaPlayer().apply {
+                    setDataSource(file.absolutePath)
+                    setOnPreparedListener { it.start() }
+                    setOnCompletionListener { it.release(); if (mediaPlayer === it) mediaPlayer = null }
+                    setOnErrorListener { player, _, _ ->
+                        player.release()
+                        if (mediaPlayer === player) mediaPlayer = null
+                        speakWithAndroid(text)
+                        true
+                    }
+                    prepareAsync()
+                }
+            } catch (error: Exception) {
+                Log.w("AI-assistent", "ElevenLabs MCP voice unavailable; using Android TTS.", error)
+                speakWithAndroid(text)
+            }
+        }
+    }
+
+    private fun speakWithAndroid(text: String) {
         if (speechReady) speech?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "assistant-reply")
     }
 
     override fun onDestroy() {
+        mediaPlayer?.release()
+        mediaPlayer = null
         speech?.stop()
         speech?.shutdown()
         super.onDestroy()
@@ -49,9 +94,16 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
 }
 
 @Composable
-private fun AssistantHome(engine: LocalAssistantEngine, onSpeak: (String) -> Unit) {
+private fun AssistantHome(
+    engine: LocalAssistantEngine,
+    voiceSettings: SecureVoiceSettings,
+    onSpeak: (String) -> Unit
+) {
     var input by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("Ready") }
+    var showVoiceSettings by remember { mutableStateOf(false) }
+    var endpoint by remember { mutableStateOf(voiceSettings.load().endpoint) }
+    var accessToken by remember { mutableStateOf(voiceSettings.load().accessToken) }
     val messages = remember {
         mutableStateListOf(ChatLine("Hi! I'm your AI-assistent. Ask me something or use the Speak button.", false))
     }
@@ -88,6 +140,38 @@ private fun AssistantHome(engine: LocalAssistantEngine, onSpeak: (String) -> Uni
             ) {
                 Text("AI-assistent", style = MaterialTheme.typography.headlineLarge)
                 Text("Your phone-powered personal assistant", style = MaterialTheme.typography.titleMedium)
+                OutlinedButton(onClick = { showVoiceSettings = !showVoiceSettings }) {
+                    Text(if (showVoiceSettings) "Hide voice settings" else "Voice settings")
+                }
+                if (showVoiceSettings) {
+                    Card(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Optional Pupii ElevenLabs MCP", style = MaterialTheme.typography.titleSmall)
+                            OutlinedTextField(
+                                value = endpoint,
+                                onValueChange = { endpoint = it },
+                                modifier = Modifier.fillMaxWidth(),
+                                label = { Text("HTTPS MCP endpoint (…/mcp)") },
+                                singleLine = true
+                            )
+                            OutlinedTextField(
+                                value = accessToken,
+                                onValueChange = { accessToken = it },
+                                modifier = Modifier.fillMaxWidth(),
+                                label = { Text("MCP access token") },
+                                visualTransformation = PasswordVisualTransformation(),
+                                singleLine = true
+                            )
+                            Button(onClick = {
+                                voiceSettings.save(endpoint, accessToken)
+                                status = if (endpoint.isBlank() || accessToken.isBlank())
+                                    "ElevenLabs MCP disabled; Android voice will be used."
+                                else "Voice settings saved securely on this phone."
+                            }) { Text("Save voice settings") }
+                            Text("The token is encrypted with Android Keystore. Leave both fields blank to use Android's built-in voice.")
+                        }
+                    }
+                }
                 LazyColumn(
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
