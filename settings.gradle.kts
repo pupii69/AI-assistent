@@ -4,4 +4,4 @@ dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
 }
 rootProject.name = "AI-assistent"
-include(":assistant-core", ":phone", ":watch")
+include(":assistant-core", ":local-language", ":phone", ":watch")
