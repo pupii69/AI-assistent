@@ -16,13 +16,13 @@ class LocalAssistantEngine(context: Context) {
     private val preferences = context.getSharedPreferences("assistant_memory", Context.MODE_PRIVATE)
 
     fun reply(rawInput: String): String {
-        val input = rawInput.trim()
+        val input = rawInput.trim().take(2_000)
         val lower = input.lowercase(Locale.getDefault())
         if (input.isBlank()) return "I didn't catch that. What would you like help with?"
 
         val response = when {
             lower.startsWith("remember that ") -> {
-                val fact = input.substringAfter("remember that ").trim()
+                val fact = input.drop("remember that ".length).trim()
                 if (fact.isBlank()) "Tell me what you'd like me to remember."
                 else {
                     val facts = savedFacts().toMutableList()
@@ -32,7 +32,7 @@ class LocalAssistantEngine(context: Context) {
                 }
             }
             lower.startsWith("forget that ") -> {
-                val fact = input.substringAfter("forget that ").trim()
+                val fact = input.drop("forget that ".length).trim()
                 if (fact.isBlank()) "Tell me which saved fact to forget."
                 else {
                     val previous = savedFacts()
@@ -51,7 +51,7 @@ class LocalAssistantEngine(context: Context) {
                 "I've cleared this app's saved facts, name and conversation history."
             }
             lower.startsWith("my name is ") -> {
-                val name = input.substringAfter("my name is ").trim()
+                val name = input.drop("my name is ".length).trim()
                 if (name.isBlank()) "What name would you like me to use?"
                 else {
                     preferences.edit().putString("user_name", name).apply()
@@ -79,9 +79,9 @@ class LocalAssistantEngine(context: Context) {
             lower in listOf("hi", "hello", "hey", "hey assistant") ->
                 preferences.getString("user_name", null)?.let { "Hey $it! What can I help you with?" }
                     ?: "Hey! What can I help you with?"
-            lower.contains("time") ->
+            lower in listOf("time", "what time is it", "tell me the time", "current time") ->
                 "The time is " + DateFormat.getTimeInstance(DateFormat.SHORT).format(Date())
-            lower.contains("date") || lower.contains("what day") ->
+            lower in listOf("date", "what is the date", "what's the date", "what day is it", "today's date") ->
                 "Today is " + DateFormat.getDateInstance(DateFormat.FULL).format(Date())
             lower.contains("help") ->
                 "Try: 'Remember that ...', 'What do you remember?', 'Forget that ...', 'Clear memory', 'My name is ...', 'What time is it?' or 'Show history'."
