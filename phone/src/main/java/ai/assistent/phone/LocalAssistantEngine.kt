@@ -1,6 +1,8 @@
 package ai.assistent.phone
 
 import android.content.Context
+import ai.assistent.core.MemoryFact
+import ai.assistent.core.MemoryKnowledge
 import org.json.JSONArray
 import org.json.JSONObject
 import java.text.DateFormat
@@ -25,20 +27,25 @@ class LocalAssistantEngine(context: Context) {
                 val fact = input.drop("remember that ".length).trim()
                 if (fact.isBlank()) "Tell me what you'd like me to remember."
                 else {
-                    val facts = savedFacts().toMutableList()
-                    if (facts.none { it.equals(fact, ignoreCase = true) }) facts.add(fact)
-                    preferences.edit().putString("facts", facts.takeLast(100).joinToString("\n")).apply()
-                    "I'll remember that on this phone."
+                    val now = System.currentTimeMillis()
+                    val record = MemoryFact(
+                        id = "memory-$now",
+                        content = fact,
+                        category = MemoryKnowledge.categoryFor(fact),
+                        createdAtEpochMs = now
+                    )
+                    persistMemory(MemoryKnowledge.addOrReplace(memoryFacts(), record))
+                    "I'll remember that on this phone as a " + record.category + " memory."
                 }
             }
             lower.startsWith("forget that ") -> {
                 val fact = input.drop("forget that ".length).trim()
                 if (fact.isBlank()) "Tell me which saved fact to forget."
                 else {
-                    val previous = savedFacts()
-                    val facts = previous.filterNot { it.equals(fact, ignoreCase = true) }
-                    preferences.edit().putString("facts", facts.joinToString("\n")).apply()
-                    if (facts.size == previous.size) "I couldn't find that exact saved fact."
+                    val previous = memoryFacts()
+                    val remaining = previous.filterNot { it.content.equals(fact, ignoreCase = true) }
+                    persistMemory(remaining)
+                    if (remaining.size == previous.size) "I couldn't find that exact saved fact."
                     else "I've removed that fact from local memory."
                 }
             }
@@ -47,7 +54,7 @@ class LocalAssistantEngine(context: Context) {
                 "I've removed your saved name."
             }
             lower == "clear memory" || lower == "forget everything" -> {
-                preferences.edit().remove("facts").remove("user_name").remove("history").apply()
+                preferences.edit().remove("facts").remove("knowledge_records").remove("user_name").remove("history").apply()
                 "I've cleared this app's saved facts, name and conversation history."
             }
             lower.startsWith("my name is ") -> {
@@ -61,14 +68,22 @@ class LocalAssistantEngine(context: Context) {
             lower.contains("what is my name") || lower.contains("what's my name") ->
                 preferences.getString("user_name", null)?.let { "Your name is $it." }
                     ?: "You haven't told me your name yet."
+            lower.startsWith("what do you know about ") || lower.startsWith("do you remember anything about ") ->
+                MemoryKnowledge.retrieve(
+                    input.substringAfter("about ", "").trim().trimEnd('?'),
+                    memoryFacts()
+                ).let { matches ->
+                    if (matches.isEmpty()) "I don't have a saved memory about that yet."
+                    else "Here's what I have saved about that:\n" + matches.joinToString("\n") { "• [" + it.category + "] " + it.content }
+                }
             lower.contains("what do you remember") || lower == "show memory" ->
-                savedFacts().let { facts ->
+                memoryFacts().let { facts ->
                     val name = preferences.getString("user_name", null)
                     if (facts.isEmpty() && name == null) "I don't have any saved facts yet. Say 'Remember that ...' to save one."
                     else buildString {
                         append("Here's what I have saved on this phone:")
                         if (name != null) append("\n• Your name is $name")
-                        facts.forEach { append("\n• ").append(it) }
+                        facts.forEach { append("\n• [").append(it.category).append("] ").append(it.content) }
                     }
                 }
             lower.contains("what did we talk about") || lower.contains("recent conversation") || lower == "show history" ->
@@ -95,8 +110,52 @@ class LocalAssistantEngine(context: Context) {
         return response
     }
 
-    private fun savedFacts(): List<String> =
-        preferences.getString("facts", "").orEmpty().lines().filter { it.isNotBlank() }
+    private fun memoryFacts(): List<MemoryFact> {
+        val stored = preferences.getString("knowledge_records", null)
+        if (stored != null) {
+            return try {
+                val array = JSONArray(stored)
+                (0 until array.length()).mapNotNull { index ->
+                    val item = array.optJSONObject(index) ?: return@mapNotNull null
+                    MemoryFact(
+                        id = item.optString("id"),
+                        content = item.optString("content"),
+                        category = item.optString("category", "general"),
+                        createdAtEpochMs = item.optLong("created_at"),
+                        source = item.optString("source", "explicit-user-save"),
+                        confidence = item.optDouble("confidence", 1.0)
+                    ).takeIf { it.content.isNotBlank() }
+                }
+            } catch (_: Exception) { emptyList() }
+        }
+        // Migrate facts saved by earlier versions without losing the user's data.
+        val legacy = preferences.getString("facts", "").orEmpty().lines().filter { it.isNotBlank() }
+        if (legacy.isEmpty()) return emptyList()
+        val migrated = legacy.mapIndexed { index, fact ->
+            MemoryFact(
+                id = "legacy-$index",
+                content = fact,
+                category = MemoryKnowledge.categoryFor(fact),
+                createdAtEpochMs = System.currentTimeMillis() + index
+            )
+        }
+        persistMemory(migrated)
+        return migrated
+    }
+
+    private fun persistMemory(facts: List<MemoryFact>) {
+        val array = JSONArray()
+        facts.takeLast(100).forEach { fact ->
+            array.put(JSONObject()
+                .put("id", fact.id)
+                .put("content", fact.content)
+                .put("category", fact.category)
+                .put("created_at", fact.createdAtEpochMs)
+                .put("source", fact.source)
+                .put("confidence", fact.confidence))
+        }
+        preferences.edit().putString("knowledge_records", array.toString()).remove("facts").apply()
+    }
 
     private fun recentHistory(): List<JSONObject> {
         val raw = preferences.getString("history", "[]") ?: "[]"
