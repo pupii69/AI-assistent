@@ -139,7 +139,7 @@ class FloatingAssistantService : Service() {
         addMessage("Hi! I'm Pupii. What's on your mind?", false)
         val composer = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         val input = EditText(this).apply {
-            hint = "Message Pupii"; singleLine = true
+            hint = "Message Pupii"; setSingleLine(true)
             imeOptions = EditorInfo.IME_ACTION_SEND
         }
         val send = Button(this).apply { text = "Send" }
