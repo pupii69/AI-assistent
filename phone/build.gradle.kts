@@ -7,11 +7,11 @@ android {
     namespace = "ai.assistent.phone"
     compileSdk = 35
     defaultConfig {
-        applicationId = "ai.assistent.phone"
+        applicationId = "ai.assistent"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 200
+        versionName = "0.2.1"
     }
     sourceSets.getByName("main").assets.srcDir(rootProject.file("assets"))
     buildFeatures { compose = true }
@@ -33,5 +33,6 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
     implementation("com.google.android.gms:play-services-wearable:18.2.0")
+    implementation("androidx.wear:wear-remote-interactions:1.1.0")
     debugImplementation("androidx.compose.ui:ui-tooling")
 }
