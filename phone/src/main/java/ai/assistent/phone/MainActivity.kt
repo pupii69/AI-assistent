@@ -119,7 +119,8 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
 private fun AssistantHome(
     engine: LocalAssistantEngine,
     voiceSettings: SecureVoiceSettings,
-    onSpeak: (String) -> Unit
+    onSpeak: (String) -> Unit,
+    onEnableFloating: () -> Unit
 ) {
     var input by remember { mutableStateOf("") }
     var status by remember { mutableStateOf("Ready") }
