@@ -53,7 +53,7 @@ class FloatingAssistantService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        engine = LocalAssistantEngine(applicationContext)
+        engine = LocalAssistantEngine.shared(applicationContext)
         if (engine.modelFile.isFile) {
             serviceScope.launch { engine.loadModel() }
         }
