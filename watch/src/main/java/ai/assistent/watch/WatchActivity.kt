@@ -1,13 +1,5 @@
 package ai.assistent.watch
 
-/** Center-crops the portrait by 5% zoom to hide the thin black bands at its edges. */
-private fun zoomPupiiPortrait(source: android.graphics.Bitmap): android.graphics.Bitmap {
-    val cropWidth = (source.width / 1.05f).toInt().coerceIn(1, source.width)
-    val cropHeight = (source.height / 1.05f).toInt().coerceIn(1, source.height)
-    val left = (source.width - cropWidth) / 2
-    val top = (source.height - cropHeight) / 2
-    return android.graphics.Bitmap.createBitmap(source, left, top, cropWidth, cropHeight)
-}
 
 import android.app.Activity
 import android.content.Intent
@@ -34,6 +26,16 @@ import com.google.android.gms.wearable.MessageClient
 import com.google.android.gms.wearable.MessageEvent
 import com.google.android.gms.wearable.Wearable
 import java.util.Locale
+
+/** Center-crops the portrait by 5% zoom to hide the thin black bands at its edges. */
+private fun zoomPupiiPortrait(source: android.graphics.Bitmap): android.graphics.Bitmap {
+    val cropWidth = (source.width / 1.05f).toInt().coerceIn(1, source.width)
+    val cropHeight = (source.height / 1.05f).toInt().coerceIn(1, source.height)
+    val left = (source.width - cropWidth) / 2
+    val top = (source.height - cropHeight) / 2
+    return android.graphics.Bitmap.createBitmap(source, left, top, cropWidth, cropHeight)
+}
+
 
 class WatchActivity : ComponentActivity(), MessageClient.OnMessageReceivedListener {
     private var responseCallback: ((String) -> Unit)? = null
@@ -109,4 +111,3 @@ class WatchActivity : ComponentActivity(), MessageClient.OnMessageReceivedListen
             runOnUiThread { responseCallback?.invoke(String(event.data, Charsets.UTF_8)) }
         }
     }
-}
