@@ -176,7 +176,9 @@ class LocalAssistantEngine(context: Context) {
             lower.startsWith("what do you know about ") ||
             lower.startsWith("do you remember anything about ") ||
             lower.contains("what did we talk about") || lower.contains("recent conversation") ||
-            lower == "show history" || lower in listOf(
+            lower == "show history" ||
+            lower.contains("what is my name") || lower.contains("what's my name") ||
+            lower in listOf("hi", "hello", "hey", "hey assistant") || lower in listOf(
                 "time", "what time is it", "tell me the time", "current time",
                 "date", "what is the date", "what's the date", "what day is it", "today's date",
                 "list tools", "show tools", "what tools can you use"
