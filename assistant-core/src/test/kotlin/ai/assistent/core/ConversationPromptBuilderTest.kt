@@ -39,7 +39,7 @@ class ConversationPromptBuilderTest {
         val prompt = ConversationPromptBuilder.build(history, "latest request", maxChars = 500, maxHistoryMessages = 3)
         assertTrue(prompt.length <= 500)
         assertTrue(prompt.contains("latest request") || prompt.contains("CURRENT USER MESSAGE"))
-        assertFalse(prompt.contains("old message 1"))
+        assertFalse(prompt.contains("old message 17"))
         assertTrue(prompt.contains("old message 20") || prompt.contains("old message 19"))
     }
 
