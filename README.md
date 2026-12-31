@@ -24,6 +24,7 @@ A phone-first Android personal assistant with a Wear OS companion.
 - Offline starter responses for greetings, date and time.
 - Private structured local memory for saved facts, categories, timestamps and provenance.
 - Local keyword retrieval for questions about previously saved facts.
+- Shared in-process allow-listed tool registry with bounded arguments and confirmation gates for sensitive actions.
 - Automatic migration of saved facts from the earlier memory format.
 - Local conversation history (last 50 turns).
 - Wear OS message listener for watch requests.
