@@ -29,6 +29,7 @@ class LocalToolRegistry {
 
     private val tools = linkedMapOf<String, RegisteredTool>()
 
+    @Synchronized
     fun register(definition: LocalToolDefinition, handler: LocalToolHandler) {
         require(definition.name.matches(Regex("[a-z][a-z0-9_]{1,63}"))) {
             "Tool names must be 2-64 lowercase letters, digits or underscores."
@@ -39,8 +40,10 @@ class LocalToolRegistry {
         tools[definition.name] = RegisteredTool(definition, handler)
     }
 
+    @Synchronized
     fun availableTools(): List<LocalToolDefinition> = tools.values.map { it.definition }
 
+    @Synchronized
     fun execute(
         name: String,
         arguments: Map<String, String> = emptyMap(),
