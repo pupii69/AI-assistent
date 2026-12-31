@@ -28,8 +28,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         setContent {
             AssistantHome(
                 engine = engine,
-                onSpeak = { speak(it) },
-                onWatchSend = { sendToWatch(it) }
+                onSpeak = { speak(it) }
             )
         }
     }
@@ -43,16 +42,6 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
         if (speechReady) speech?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "assistant-reply")
     }
 
-    private fun sendToWatch(text: String) {
-        com.google.android.gms.wearable.Wearable.getNodeClient(this).connectedNodes
-            .addOnSuccessListener { nodes ->
-                nodes.forEach { node ->
-                    com.google.android.gms.wearable.Wearable.getMessageClient(this)
-                        .sendMessage(node.id, "/ai-assistent/reply", text.toByteArray(Charsets.UTF_8))
-                }
-            }
-    }
-
     override fun onDestroy() {
         speech?.stop()
         speech?.shutdown()
@@ -63,8 +52,7 @@ class MainActivity : ComponentActivity(), TextToSpeech.OnInitListener {
 @Composable
 private fun AssistantHome(
     engine: LocalAssistantEngine,
-    onSpeak: (String) -> Unit,
-    onWatchSend: (String) -> Unit
+    onSpeak: (String) -> Unit
 ) {
     var input by remember { mutableStateOf("") }
     var reply by remember { mutableStateOf("Hi! I'm your AI-assistent. I can answer simple requests offline and remember facts on this phone.") }
@@ -90,7 +78,6 @@ private fun AssistantHome(
             input = ""
             status = "Answered offline on this phone"
             onSpeak(reply)
-            onWatchSend(reply)
         }
     }
 
