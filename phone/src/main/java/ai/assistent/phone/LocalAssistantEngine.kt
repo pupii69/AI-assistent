@@ -8,6 +8,13 @@ import ai.assistent.core.MessageRole
 import ai.assistent.core.MemoryKnowledge
 import ai.assistent.core.LocalToolDefinition
 import ai.assistent.core.LocalToolRegistry
+import ai.assistent.language.GenerationOptions
+import ai.assistent.language.GenerationRequest
+import ai.assistent.language.GenerationResult
+import ai.assistent.language.LocalModelDescriptor
+import ai.assistent.language.ModelFormat
+import ai.assistent.language.ModelRuntimeState
+import java.io.File
 import org.json.JSONArray
 import org.json.JSONObject
 import java.text.DateFormat
@@ -20,6 +27,10 @@ import java.util.Locale
  * This class is not a generative language model.
  */
 class LocalAssistantEngine(context: Context) {
+    private val appContext = context.applicationContext
+    private val languageModel = LiteRtLanguageModel()
+    val modelFile: File = File(appContext.filesDir, "models/pupii-model.litertlm")
+    val modelState: ModelRuntimeState get() = languageModel.state
     private val preferences = context.getSharedPreferences("assistant_memory", Context.MODE_PRIVATE)
     private val localTools = LocalToolRegistry().apply {
         register(LocalToolDefinition("get_time", "Read the current local time")) {
@@ -137,6 +148,54 @@ class LocalAssistantEngine(context: Context) {
         return response
     }
 
+
+
+    /** Load a user-selected LiteRT-LM model from app-private storage. */
+    suspend fun loadModel(file: File = modelFile): ModelRuntimeState {
+        val descriptor = LocalModelDescriptor(
+            id = "pupii-local-model",
+            displayName = file.nameWithoutExtension.ifBlank { "Pupii local model" },
+            modelFile = file,
+            format = ModelFormat.LITERT_LM,
+            contextWindowTokens = 4096
+        )
+        return languageModel.load(descriptor)
+    }
+
+    /** Generate with the installed on-device model; keep explicit local commands deterministic. */
+    suspend fun replyWithModel(rawInput: String): String {
+        val input = rawInput.trim().take(2_000)
+        if (input.isBlank()) return reply(input)
+        val lower = input.lowercase(Locale.getDefault())
+        val localCommand = lower.startsWith("remember that ") ||
+            lower.startsWith("forget that ") ||
+            lower.startsWith("my name is ") ||
+            lower == "forget my name" || lower == "remove my name" ||
+            lower == "clear memory" || lower == "forget everything" ||
+            lower == "show memory" || lower.contains("what do you remember") ||
+            lower.startsWith("what do you know about ") ||
+            lower.startsWith("do you remember anything about ") ||
+            lower.contains("what did we talk about") || lower.contains("recent conversation") ||
+            lower == "show history" || lower in listOf(
+                "time", "what time is it", "tell me the time", "current time",
+                "date", "what is the date", "what's the date", "what day is it", "today's date",
+                "list tools", "show tools", "what tools can you use"
+            ) || lower.startsWith("run tool ") || lower == "help"
+        if (localCommand || languageModel.state != ModelRuntimeState.READY) return reply(input)
+
+        return when (val result = languageModel.generate(
+            GenerationRequest(
+                prompt = prepareModelPrompt(input),
+                options = GenerationOptions(maxOutputTokens = 256, temperature = 0.7f, topP = 0.9f)
+            )
+        )) {
+            is GenerationResult.Success -> {
+                rememberTurn(input, result.text)
+                result.text
+            }
+            is GenerationResult.Unavailable, is GenerationResult.Failure -> reply(input)
+        }
+    }
 
     /**
      * Prepares the phone's real saved conversation and explicit memories for
