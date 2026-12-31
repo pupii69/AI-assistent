@@ -2,6 +2,7 @@ package ai.assistent.core
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MemoryContextBuilderTest {
@@ -20,7 +21,7 @@ class MemoryContextBuilderTest {
     @Test
     fun respectsCharacterLimit() {
         val context = MemoryContextBuilder.build("watch", facts, maxChars = 90)
-        assert(context.length <= 90)
+        assertTrue(context.length <= 90)
     }
 
     @Test
