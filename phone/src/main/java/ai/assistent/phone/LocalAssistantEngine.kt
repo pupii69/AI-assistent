@@ -3,6 +3,8 @@ package ai.assistent.phone
 import android.content.Context
 import ai.assistent.core.MemoryFact
 import ai.assistent.core.MemoryKnowledge
+import ai.assistent.core.LocalToolDefinition
+import ai.assistent.core.LocalToolRegistry
 import org.json.JSONArray
 import org.json.JSONObject
 import java.text.DateFormat
@@ -16,6 +18,14 @@ import java.util.Locale
  */
 class LocalAssistantEngine(context: Context) {
     private val preferences = context.getSharedPreferences("assistant_memory", Context.MODE_PRIVATE)
+    private val localTools = LocalToolRegistry().apply {
+        register(LocalToolDefinition("get_time", "Read the current local time")) {
+            DateFormat.getTimeInstance(DateFormat.SHORT).format(Date())
+        }
+        register(LocalToolDefinition("get_date", "Read the current local date")) {
+            DateFormat.getDateInstance(DateFormat.FULL).format(Date())
+        }
+    }
 
     fun reply(rawInput: String): String {
         val input = rawInput.trim().take(2_000)
@@ -95,11 +105,25 @@ class LocalAssistantEngine(context: Context) {
                 preferences.getString("user_name", null)?.let { "Hey $it! What can I help you with?" }
                     ?: "Hey! What can I help you with?"
             lower in listOf("time", "what time is it", "tell me the time", "current time") ->
-                "The time is " + DateFormat.getTimeInstance(DateFormat.SHORT).format(Date())
+                "The time is " + localTools.execute("get_time").message
             lower in listOf("date", "what is the date", "what's the date", "what day is it", "today's date") ->
-                "Today is " + DateFormat.getDateInstance(DateFormat.FULL).format(Date())
+                "Today is " + localTools.execute("get_date").message
+            lower in listOf("list tools", "show tools", "what tools can you use") ->
+                "Phone tools currently available:\n" + localTools.availableTools().joinToString("\n") {
+                    "• " + it.name + " — " + it.description
+                }
+            lower.startsWith("run tool ") -> {
+                val toolName = lower.removePrefix("run tool ").trim()
+                val result = localTools.execute(toolName)
+                when (result.status) {
+                    ai.assistent.core.ToolExecutionStatus.SUCCESS -> "Tool " + toolName + ": " + result.message
+                    ai.assistent.core.ToolExecutionStatus.NEEDS_CONFIRMATION -> result.message
+                    ai.assistent.core.ToolExecutionStatus.REJECTED -> result.message
+                    ai.assistent.core.ToolExecutionStatus.FAILED -> result.message
+                }
+            }
             lower.contains("help") ->
-                "Try: 'Remember that ...', 'What do you remember?', 'Forget that ...', 'Clear memory', 'My name is ...', 'What time is it?' or 'Show history'."
+                "Try: 'Remember that ...', 'What do you remember?', 'Forget that ...', 'Clear memory', 'My name is ...', 'What time is it?', 'Show tools', 'Run tool get_time' or 'Show history'."
             else ->
                 "I heard you say: \"$input\". My offline starter brain is still limited. A local language model is the next major upgrade."
         }
