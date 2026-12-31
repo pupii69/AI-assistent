@@ -40,3 +40,9 @@ Therefore:
 5. Add Watch5 playback/control through the phone, rather than duplicating the voice engine on the watch.
 
 This is an architecture and feasibility note; it does not claim that an on-device MCP server or offline Pupii voice has already been implemented.
+
+## Kotlin local tool boundary (implemented)
+
+The shared `assistant-core` module now includes `LocalToolRegistry`. Trusted app code registers named handlers with a description, argument-size limit and optional confirmation requirement. Calls to unknown tools, malformed/oversized arguments and unconfirmed sensitive actions are rejected before a handler runs. Handler exceptions are converted to a generic failure result so implementation details are not returned to the assistant.
+
+This is an in-process capability registry, not yet a network-facing MCP server. That is intentional: the phone app can dispatch tools without exposing a listening port. Android-specific handlers still need to enforce runtime permissions and should require confirmation for actions that send data, change settings or affect other people. The registry does not itself grant permissions or perform Android actions.
