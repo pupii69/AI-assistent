@@ -9,7 +9,7 @@ A phone-first Android personal assistant with a Wear OS companion.
 ## Modules
 
 - `phone` — Android phone application, speech input/output, local assistant runtime and private memory.
-- `watch` — Wear OS companion that captures voice requests and sends them to the phone.
+- `watch` — Wear OS companion delivered as the watch-targeted variant of the same `ai.assistent` Play Store app.
 - `assistant-core` — shared conversation models, memory and prompt preparation.
 - `local-language` — shared on-device language-model contracts and model metadata.
 - The phone app integrates Google's LiteRT-LM runtime for local `.litertlm` model inference.
@@ -38,6 +38,7 @@ A phone-first Android personal assistant with a Wear OS companion.
 - Automatic migration of saved facts from the earlier memory format.
 - Local conversation history (last 50 turns).
 - Wear OS message listener for watch requests.
+- The phone app can open the companion app listing directly on connected watches using Wear Remote Interactions. The watch owner confirms installation in Google Play; Android does not silently install watch apps from a phone app.
 
 ### Watch
 - Wear OS companion screen.
@@ -49,6 +50,8 @@ A phone-first Android personal assistant with a Wear OS companion.
 - A real on-device inference backend is integrated using Google's LiteRT-LM Android runtime. It runs locally with the CPU backend and accepts `.litertlm` models (not GGUF files). No model is bundled in the APK: import one in the app to enable generative replies. Without a model, the deterministic offline starter remains the fallback.
 - Memory retrieval is currently lexical, not semantic, and facts are saved only when explicitly requested.
 - Speech recognition is provided by Android's installed recognition service and may require a network connection.
+- Phone and watch variants share the `ai.assistent` application ID and are built with distinct version codes for Play multi-APK delivery. The watch declares itself non-standalone because it depends on the phone assistant.
+- To distribute both variants, upload the phone and watch APKs to the same Google Play Console listing using the Wear OS multi-APK setup and the same signing key. A locally sideloaded phone APK cannot silently push-install the watch APK; the in-app button opens the Play Store page on the connected watch so the user can confirm installation.
 - Watch messaging requires Google Play services and a paired, connected Wear OS device.
 - The floating overlay requires the user to explicitly enable it and grant Android's “Display over other apps” permission. Android may restrict foreground services or overlay behaviour depending on device settings and OS version.
 - The floating chat uses the same on-device model backend when its service has finished loading the imported model; it falls back to the deterministic engine if no model is loaded.
