@@ -34,7 +34,7 @@ A phone-first Android personal assistant with a Wear OS companion.
 - Phone runtime currently registers local `get_time` and `get_date` tools; users can say `show tools` or `run tool get_time`.
 - Bounded conversation prompt builder prepares role-labelled chat history and relevant saved memories. `prepareModelPrompt()` feeds this context to the local inference runtime.
 - Users can import a `.litertlm` model from device storage in the phone app. The app copies it into private storage, loads it on a background thread, and uses it for chat; a previously imported model is loaded again on app start.
-- Phone chat and the floating Pupii panel use the same local-model backend when a model is loaded. Explicit memory and device utility commands remain on the deterministic local path.
+- Phone chat and the floating Pupii panel use the same local-model backend when a model is loaded. Explicit memory, saved-name, greeting and device utility commands remain on the deterministic local path.
 - Automatic migration of saved facts from the earlier memory format.
 - Local conversation history (last 50 turns).
 - Wear OS message listener for watch requests.
