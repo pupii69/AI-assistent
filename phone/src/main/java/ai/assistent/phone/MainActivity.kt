@@ -16,7 +16,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import android.graphics.BitmapFactory
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
@@ -138,8 +145,19 @@ private fun AssistantHome(
                 Modifier.fillMaxSize().padding(padding).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text("AI-assistent", style = MaterialTheme.typography.headlineLarge)
-                Text("Your phone-powered personal assistant", style = MaterialTheme.typography.titleMedium)
+                val context = LocalContext.current
+                val pupiiPortrait = remember {
+                    context.assets.open("anima/file_00000000d43481fa82e97f8c15562e5f.png").use {
+                        BitmapFactory.decodeStream(it).asImageBitmap()
+                    }
+                }
+                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Image(bitmap = pupiiPortrait, contentDescription = "Pupii Solís", modifier = Modifier.size(104.dp).clip(CircleShape), contentScale = ContentScale.Crop)
+                    Column {
+                        Text("Pupii Solís", style = MaterialTheme.typography.headlineLarge)
+                        Text("Your phone-powered personal assistant", style = MaterialTheme.typography.titleMedium)
+                    }
+                }
                 OutlinedButton(onClick = { showVoiceSettings = !showVoiceSettings }) {
                     Text(if (showVoiceSettings) "Hide voice settings" else "Voice settings")
                 }
